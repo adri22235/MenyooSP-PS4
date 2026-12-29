@@ -86,7 +86,7 @@ make DEBUG_LOG=1 -j$(nproc)
 
 ## Credits & License
 - **Upstream Author:** [MAFINS](https://github.com/MAFINS/MenyooSP) — Menyoo PC / `MenyooSP` (GNU GPL v3)
-- **PS4 Port & Engineering:** **Adrián García Casado ([`@adri22235`](https://github.com/adri22235))**
+- **PS4 Port & Engineering:** **Adrián García Casado ([`@adri22235`](https://github.com/adri22235) · [García Casado Security Research](https://adri22235.github.io/))**
 - **Toolchain & SDK:** GoldHEN Team (`GoldHEN_Plugins_SDK`) and OpenOrbis Team
 
 Licensed under the **[GNU General Public License v3.0](LICENSE)**.
