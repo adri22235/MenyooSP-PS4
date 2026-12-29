@@ -1466,13 +1466,17 @@ namespace sub
 			//get_all_filenames_with_extension(GetPathffA(Pathff::WeaponsLoadout, false), ".xml", vfilnames, false);
 			if (_dir.empty()) _dir = GetPathffA(Pathff::WeaponsLoadout, false);
 			DIR* dir_point = opendir(_dir.c_str());
-			dirent* entry = dir_point ? readdir(dir_point) : nullptr;
-			while (entry)
+			if (dir_point)
 			{
-				vfilnames.push_back(entry->d_name);
-				entry = readdir(dir_point);
+				dirent* entry = readdir(dir_point);
+				while (entry)
+				{
+					if (entry->d_name[0] != '\0')
+						vfilnames.push_back(entry->d_name);
+					entry = readdir(dir_point);
+				}
+				closedir(dir_point);
 			}
-			closedir(dir_point);
 
 			AddBreak("---Found Files---");
 

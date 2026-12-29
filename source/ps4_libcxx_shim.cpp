@@ -10,6 +10,10 @@
 #include <locale.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <dirent.h>
+#ifdef d_fileno
+#undef d_fileno
+#endif
 #include <orbis/libkernel.h>
 
 #include "ps4_bridge.h"
@@ -302,6 +306,97 @@ int ps4_path_is_directory(const char* path) {
     OrbisKernelStat st;
     if (sceKernelStat(norm, &st) != 0) return 0;
     return S_ISDIR(st.st_mode) ? 1 : 0;
+}
+
+struct __dirstream {
+    int32_t fd;
+    int32_t pos;
+    int32_t len;
+    bool eof;
+    char buf[4096];
+    struct dirent ent;
+};
+
+DIR* opendir(const char* name) {
+    if (!name || !*name) {
+        *__error() = ENOENT;
+        return nullptr;
+    }
+    char norm[512];
+    norm_slashes(name, norm, sizeof(norm));
+    OrbisKernelStat st{};
+    if (sceKernelStat(norm, &st) != 0) {
+        *__error() = ENOENT;
+        return nullptr;
+    }
+    if (!S_ISDIR(st.st_mode)) {
+        *__error() = ENOTDIR;
+        return nullptr;
+    }
+    int32_t fd = sceKernelOpen(norm, 0 /*O_RDONLY*/, 0);
+    if (fd < 0) {
+        *__error() = EACCES;
+        return nullptr;
+    }
+    DIR* dirp = static_cast<DIR*>(calloc(1, sizeof(DIR)));
+    if (!dirp) {
+        sceKernelClose(fd);
+        *__error() = ENOMEM;
+        return nullptr;
+    }
+    dirp->fd = fd;
+    return dirp;
+}
+
+struct dirent* readdir(DIR* dirp) {
+    if (!dirp || dirp->fd < 0) return nullptr;
+    for (;;) {
+        if (dirp->pos >= dirp->len) {
+            if (dirp->eof) return nullptr;
+            int32_t n = sceKernelGetdents(dirp->fd, dirp->buf, static_cast<int>(sizeof(dirp->buf)));
+            if (n <= 0) {
+                dirp->eof = true;
+                return nullptr;
+            }
+            dirp->pos = 0;
+            dirp->len = n;
+        }
+        if (dirp->pos + 8 > dirp->len) {
+            dirp->eof = true;
+            return nullptr;
+        }
+        const struct dirent* raw = reinterpret_cast<const struct dirent*>(dirp->buf + dirp->pos);
+        uint16_t reclen = raw->d_reclen;
+        if (reclen < 8 || dirp->pos + reclen > dirp->len) {
+            dirp->eof = true;
+            return nullptr;
+        }
+        dirp->pos += reclen;
+        if (raw->d_fileno == 0) continue;
+
+        memset(&dirp->ent, 0, sizeof(dirp->ent));
+        dirp->ent.d_fileno = raw->d_fileno;
+        dirp->ent.d_reclen = reclen;
+        dirp->ent.d_type = raw->d_type;
+        uint16_t maxBytes = static_cast<uint16_t>(reclen - 8);
+        uint8_t nlen = raw->d_namlen;
+        if (nlen > 255) nlen = 255;
+        if (nlen > maxBytes) nlen = static_cast<uint8_t>(maxBytes);
+        if (nlen > 0) memcpy(dirp->ent.d_name, raw->d_name, nlen);
+        dirp->ent.d_name[nlen] = '\0';
+        dirp->ent.d_namlen = nlen;
+        return &dirp->ent;
+    }
+}
+
+int closedir(DIR* dirp) {
+    if (!dirp) return -1;
+    if (dirp->fd >= 0) {
+        sceKernelClose(dirp->fd);
+        dirp->fd = -1;
+    }
+    free(dirp);
+    return 0;
 }
 
 BOOL ps4_create_directory(const char* path) {

@@ -1676,6 +1676,7 @@ namespace sub
 			{
 				ige::myLog << ige::LogType::LOG_ERROR << "Unable to load vehicle file " << filePath;
 				Game::Print::PrintBottomCentre("~r~Error:~s~ Unable to load file.");
+				return;
 			}
 
 			GTAentity myPed = PLAYER_PED_ID();
@@ -2063,9 +2064,9 @@ namespace sub
 			if (persistentAttachments_minus) { if (_persistentAttachmentsTexterIndex > 0) _persistentAttachmentsTexterIndex--; }
 
 			bool driverVisi_plus = 0, driverVisi_minus = 0;
-			AddTexter("Driver Visibility", _driverVisibilityTexterIndex, std::vector<std::string>{"FileDecides", "Retain" "ForceOff", "ForceOn"}, null, driverVisi_plus, driverVisi_minus);
+			AddTexter("Driver Visibility", _driverVisibilityTexterIndex, std::vector<std::string>{"FileDecides", "Retain", "ForceOff", "ForceOn"}, null, driverVisi_plus, driverVisi_minus);
 			if (driverVisi_plus) { if (_driverVisibilityTexterIndex < 3) _driverVisibilityTexterIndex++; }
-			if (driverVisi_plus) { if (_driverVisibilityTexterIndex > 0) _driverVisibilityTexterIndex--; }
+			if (driverVisi_minus) { if (_driverVisibilityTexterIndex > 0) _driverVisibilityTexterIndex--; }
 
 
 			AddOption("Save Current Vehicle", save2);
@@ -2077,13 +2078,17 @@ namespace sub
 			//get_all_filenames_with_extension(GetPathffA(Pathff::Vehicle, false), ".xml", vfilnames, false);
 			if (_dir.empty()) _dir = GetPathffA(Pathff::Vehicle, false);
 			DIR* dir_point = opendir(_dir.c_str());
-			dirent* entry = dir_point ? readdir(dir_point) : nullptr;
-			while (entry)
+			if (dir_point)
 			{
-				vfilnames.push_back(entry->d_name);
-				entry = readdir(dir_point);
+				dirent* entry = readdir(dir_point);
+				while (entry)
+				{
+					if (entry->d_name[0] != '\0')
+						vfilnames.push_back(entry->d_name);
+					entry = readdir(dir_point);
+				}
+				closedir(dir_point);
 			}
-			closedir(dir_point);
 
 			AddBreak("---Found Files---");
 
