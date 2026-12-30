@@ -47,6 +47,7 @@ namespace sub
 		Static_241 = PLAYER_PED_ID();
 
 		const std::vector<std::string> explosions_wp_names{ "Off", "Visible & Shaky", "Visible", "Invisible" };
+		const std::vector<std::string> traffic_density_names{ "Default (1.0x)", "High (2.0x)", "Heavy (3.0x)", "Extreme (5.0x)", "Chaos (10.0x)" };
 
 		bool misc_freecam_on = 0, misc_freecam_off = 0,
 			autokill_plus = 0, autokill_minus = 0,
@@ -59,7 +60,10 @@ namespace sub
 			explosions_wp_minus = 0,
 			//veh_collision_on = 0,
 			misc_pedPopu_off = 0,
-			misc_vehPopu_off = 0;
+			misc_vehPopu_on = 0,
+			misc_vehPopu_off = 0,
+			traffic_density_plus = 0,
+			traffic_density_minus = 0;
 
 		AddTitle("Misc Options");
 		//	AddToggle("First Person View", loop_fps_cam_rot, fps_mode_on, fps_mode_on);
@@ -76,7 +80,8 @@ namespace sub
 		AddToggle("Restricted Area Access", loop_restricted_areas_access);
 		AddTexter("Explosions At Waypoint", loop_explosion_wp, explosions_wp_names, null, explosions_wp_plus, explosions_wp_minus);
 		AddToggle("Decreased Ped Population", loop_ped_population, null, misc_pedPopu_off);
-		AddToggle("Decreased Vehicle Population", loop_vehicle_population, null, misc_vehPopu_off);
+		AddToggle("Decreased Vehicle Population", loop_vehicle_population, misc_vehPopu_on, misc_vehPopu_off);
+		AddTexter("Traffic Density", loop_traffic_density_mode, traffic_density_names, null, traffic_density_plus, traffic_density_minus);
 		AddToggle("Decreased Weapon Pickups", loop_clearWeaponPickups);
 		AddOption("Cutscene Player", null, nullFunc, SUB::CUTSCENEPLAYER);
 		AddOption("TV Player", null, nullFunc, SUB::TVCHANNELSTUFF_TV);
@@ -252,7 +257,27 @@ namespace sub
 		if (explosions_wp_minus) { if (loop_explosion_wp > 0) loop_explosion_wp--; return; }
 
 		if (misc_pedPopu_off) { SET_PED_POPULATION_BUDGET(1); return; }
+		if (misc_vehPopu_on) { loop_traffic_density_mode = 0; return; }
 		if (misc_vehPopu_off) { SET_VEHICLE_POPULATION_BUDGET(1); return; }
+		if (traffic_density_plus)
+		{
+			if (loop_traffic_density_mode < traffic_density_names.size() - 1)
+			{
+				loop_traffic_density_mode++;
+				loop_vehicle_population = false;
+			}
+			return;
+		}
+		if (traffic_density_minus)
+		{
+			if (loop_traffic_density_mode > 0)
+			{
+				loop_traffic_density_mode--;
+				if (loop_traffic_density_mode == 0)
+					SET_VEHICLE_POPULATION_BUDGET(1);
+			}
+			return;
+		}
 
 	}
 

@@ -110,6 +110,7 @@ extern bool loop_Check_self_death_model;
 
 extern UINT8 loop_car_jump;
 extern UINT8 loop_autoKillEnemies;
+extern UINT8 loop_traffic_density_mode;
 extern float loop_weapon_damage_increase;
 
 extern UINT8 loop_forcefield;

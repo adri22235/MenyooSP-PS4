@@ -259,6 +259,7 @@ bool loop_Check_self_death_model = false;
 
 UINT8 loop_car_jump = 0;
 UINT8 loop_autoKillEnemies = 0;
+UINT8 loop_traffic_density_mode = 0;
 float loop_weapon_damage_increase = 1.0f;
 
 UINT8 loop_forcefield = 0;
@@ -3115,13 +3116,23 @@ void Menu::loops()
 	if (loop_multiplat_neons)
 		set_multiplat_neons();
 
-	// Decrease vehicle population
+	// Vehicle population control (decrease overrides boost)
 	if (loop_vehicle_population)
 	{
-		SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(0.0);
-		SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(0.0);
-		SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(0.0);
+		SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(0.0f);
+		SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(0.0f);
+		SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(0.0f);
 		SET_VEHICLE_POPULATION_BUDGET(0);
+	}
+	else if (loop_traffic_density_mode > 0)
+	{
+		static constexpr float kTrafficMultipliers[] = { 1.0f, 2.0f, 3.0f, 5.0f, 10.0f };
+		const UINT8 idx = loop_traffic_density_mode < 5 ? loop_traffic_density_mode : 4;
+		const float mult = kTrafficMultipliers[idx];
+		SET_VEHICLE_POPULATION_BUDGET(3);
+		SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(mult);
+		SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(mult);
+		SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME(mult);
 	}
 	// Decrease ped population
 	if (loop_ped_population)

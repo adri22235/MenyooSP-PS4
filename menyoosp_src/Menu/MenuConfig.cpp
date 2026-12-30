@@ -188,6 +188,12 @@ void MenuConfig::ConfigRead()
 	pause_clock_M = ini.GetLongValue(section_haxValues.c_str(), "pause_clock_minute", pause_clock_M);
 	loop_ped_population = ini.GetBoolValue(section_haxValues.c_str(), "decreased_ped_population", loop_ped_population);
 	loop_vehicle_population = ini.GetBoolValue(section_haxValues.c_str(), "decreased_veh_population", loop_vehicle_population);
+	{
+		long tmode = ini.GetLongValue(section_haxValues.c_str(), "traffic_density_mode", loop_traffic_density_mode);
+		if (tmode < 0) tmode = 0;
+		if (tmode > 4) tmode = 4;
+		loop_traffic_density_mode = (UINT8)tmode;
+	}
 	loop_clearWeaponPickups = ini.GetBoolValue(section_haxValues.c_str(), "decreased_weapon_pickups", loop_clearWeaponPickups);
 	_globalClearArea_radius = ini.GetDoubleValue(section_haxValues.c_str(), "clear_area_radius", _globalClearArea_radius);
 	loop_restricted_areas_access = ini.GetBoolValue(section_haxValues.c_str(), "restricted_area_access", loop_restricted_areas_access);
@@ -438,6 +444,7 @@ void MenuConfig::ConfigSave()
 	ini.SetLongValue(section_haxValues.c_str(), "pause_clock_minute", pause_clock_M);
 	ini.SetBoolValue(section_haxValues.c_str(), "decreased_ped_population", loop_ped_population);
 	ini.SetBoolValue(section_haxValues.c_str(), "decreased_veh_population", loop_vehicle_population);
+	ini.SetLongValue(section_haxValues.c_str(), "traffic_density_mode", loop_traffic_density_mode);
 	ini.SetBoolValue(section_haxValues.c_str(), "decreased_weapon_pickups", loop_clearWeaponPickups);
 	ini.SetDoubleValue(section_haxValues.c_str(), "clear_area_radius", _globalClearArea_radius);
 	ini.SetBoolValue(section_haxValues.c_str(), "restricted_area_access", loop_restricted_areas_access);

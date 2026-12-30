@@ -60,6 +60,7 @@ Bringing the full C++17 `MenyooSP` codebase to Orbis / FreeBSD 12 (`x86_64`) req
 - **`CVehiclePool` Pointer Table Dereferencing (`source/ps4_overrides/Memory/GTAmemory.cpp`):** On PS4 `1.57`, `CVehiclePool` stores an array of 8-byte `CVehicle*` pointers (`stride = 8`) rather than inline structs; both `GTAmemory::GetVehicleHandles` and `worldGetAllVehicles` dereference each slot safely with null/canonical address guards.
 - **MP/DLC Vehicle Anti-Despawn Bypass (`1.57`):** `GeneralGlobalHax::EnableBlockedMpVehiclesInSp` patches `shop_controller` (`0x39da738b`) and `carmod_shop` (`0x1dc6b680`) `.ysc` bytecode directly in the `scrProgram` table (`sceKernelVirtualQuery` + `sceKernelMprotect`), keeping Online/DLC vehicles (such as the Vigilante) persistent in Single Player and unlockable in Los Santos Customs.
 - **Native Orbis Directory Enumeration (`source/ps4_libcxx_shim.cpp`):** Replaces Sony `libSceLibcInternal` `opendir`/`readdir`/`closedir` imports with a direct `sceKernelStat` + `sceKernelOpen(..., 0, 0)` + `sceKernelGetdents` implementation and null-safe `closedir(dirp)` guards across `Saved Vehicles`, `Outfits`, `Weapon Loadouts`, and `Spooner` submenus.
+- **Traffic Density Multiplier (`Misc Options -> Traffic Density`):** Extends vehicle population control beyond MenyooSP's `0.0x` toggle with configurable `1.0x` to `10.0x` density presets (`High 2.0x`, `Heavy 3.0x`, `Extreme 5.0x`, `Chaos 10.0x`) backed by PS4 `1.57` population budget and density multiplier natives, persisted in `menyooConfig.ini`.
 
 ---
 
