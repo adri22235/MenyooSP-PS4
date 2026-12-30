@@ -411,17 +411,21 @@ static int add_entity_handle(uintptr_t entPtr) {
     return reinterpret_cast<AddFn>(g_ps4_game_base + OFF_ADD_ENTITY_TO_POOL)(entPtr);
 }
 
+static inline bool is_valid_user_ptr(uintptr_t p) {
+    return p >= 0x10000ULL && p < 0x0000800000000000ULL && (p & 0x7ULL) == 0;
+}
+
 int worldGetAllVehicles(int* arr, int arrSize) {
     if (!arr || arrSize <= 0 || !g_ps4_game_base) return 0;
     uintptr_t p1 = *reinterpret_cast<const uintptr_t*>(g_ps4_game_base + OFF_VEHICLE_POOL);
-    if (!p1) return 0;
+    if (!is_valid_user_ptr(p1)) return 0;
     uintptr_t vp = *reinterpret_cast<const uintptr_t*>(p1);
-    if (!vp) return 0;
+    if (!is_valid_user_ptr(vp)) return 0;
     uintptr_t poolAddress = *reinterpret_cast<const uintptr_t*>(vp + 0x00);
     uint32_t size = *reinterpret_cast<const uint32_t*>(vp + 0x08);
     uint64_t stride = *reinterpret_cast<const uint64_t*>(vp + 0x18);
     const uint32_t* bitArray = *reinterpret_cast<const uint32_t* const*>(vp + 0x30);
-    if (!poolAddress || !bitArray || !stride) return 0;
+    if (!poolAddress || !bitArray || !stride || size > 65536U) return 0;
 
     int count = 0;
     for (uint32_t i = 0; i < size && count < arrSize; ++i) {
@@ -429,7 +433,7 @@ int worldGetAllVehicles(int* arr, int arrSize) {
         if ((word >> (i & 0x1F)) & 1U) {
             uintptr_t slot = poolAddress + static_cast<uintptr_t>(i) * stride;
             uintptr_t ent = (stride == sizeof(uintptr_t)) ? *reinterpret_cast<const uintptr_t*>(slot) : slot;
-            if (ent >= 0x10000ULL) {
+            if (is_valid_user_ptr(ent)) {
                 int h = add_entity_handle(ent);
                 if (h) arr[count++] = h;
             }
@@ -441,18 +445,18 @@ int worldGetAllVehicles(int* arr, int arrSize) {
 int worldGetAllPeds(int* arr, int arrSize) {
     if (!arr || arrSize <= 0 || !g_ps4_game_base) return 0;
     uintptr_t pp = *reinterpret_cast<const uintptr_t*>(g_ps4_game_base + OFF_PED_POOL);
-    if (!pp) return 0;
+    if (!is_valid_user_ptr(pp)) return 0;
     uintptr_t start = *reinterpret_cast<const uintptr_t*>(pp + 0x00);
     const uint8_t* byteArr = *reinterpret_cast<const uint8_t* const*>(pp + 0x08);
     int size = *reinterpret_cast<const int*>(pp + 0x10);
     int itemSize = *reinterpret_cast<const int*>(pp + 0x14);
-    if (!start || !byteArr || size <= 0 || itemSize <= 0) return 0;
+    if (!start || !byteArr || size <= 0 || size > 65536 || itemSize <= 0) return 0;
 
     int count = 0;
     for (int i = 0; i < size && count < arrSize; ++i) {
         if ((byteArr[i] & 0x80) == 0) {
             uintptr_t ent = start + static_cast<uintptr_t>(i) * itemSize;
-            if (ent >= 0x10000ULL) {
+            if (is_valid_user_ptr(ent)) {
                 int h = add_entity_handle(ent);
                 if (h) arr[count++] = h;
             }
@@ -464,19 +468,19 @@ int worldGetAllPeds(int* arr, int arrSize) {
 int worldGetAllObjects(int* arr, int arrSize) {
     if (!arr || arrSize <= 0 || !g_ps4_game_base) return 0;
     uintptr_t ep = *reinterpret_cast<const uintptr_t*>(g_ps4_game_base + OFF_ENTITY_POOL);
-    if (!ep) return 0;
+    if (!is_valid_user_ptr(ep)) return 0;
     uintptr_t start = *reinterpret_cast<const uintptr_t*>(ep + 0x00);
     const uint8_t* byteArr = *reinterpret_cast<const uint8_t* const*>(ep + 0x08);
     int size = *reinterpret_cast<const int*>(ep + 0x10);
     int itemSize = *reinterpret_cast<const int*>(ep + 0x14);
-    if (!start || !byteArr || size <= 0 || itemSize <= 0) return 0;
+    if (!start || !byteArr || size <= 0 || size > 65536 || itemSize <= 0) return 0;
 
     int count = 0;
     for (int i = 0; i < size && count < arrSize; ++i) {
         uint8_t flag = byteArr[i];
         if ((flag & 0x80) == 0 && (flag & 0x7F) != 0) {
             uintptr_t ent = *reinterpret_cast<const uintptr_t*>(start + static_cast<uintptr_t>(i) * itemSize + 8);
-            if (ent >= 0x10000ULL && *reinterpret_cast<const uint8_t*>(ent + 0x28) == 5) {
+            if (is_valid_user_ptr(ent) && *reinterpret_cast<const uint8_t*>(ent + 0x28) == 5) {
                 arr[count++] = (i << 8) | flag;
             }
         }

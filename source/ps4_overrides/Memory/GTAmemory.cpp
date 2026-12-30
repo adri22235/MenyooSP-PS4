@@ -102,16 +102,21 @@ static bool matches_model_list(uint32_t modelHash, const std::vector<DWORD>& mod
 	return false;
 }
 
+static inline bool is_valid_user_ptr(uintptr_t p)
+{
+	return p >= 0x10000ULL && p < 0x0000800000000000ULL && (p & 0x7ULL) == 0;
+}
+
 static uint32_t entity_model_hash(uintptr_t ent)
 {
-	if (ent < 0x10000ULL) return 0;
+	if (!is_valid_user_ptr(ent)) return 0;
 	uintptr_t modelInfo = *reinterpret_cast<const uintptr_t*>(ent + 0x20);
-	return (modelInfo >= 0x10000ULL) ? *reinterpret_cast<const uint32_t*>(modelInfo + 0x18) : 0;
+	return is_valid_user_ptr(modelInfo) ? *reinterpret_cast<const uint32_t*>(modelInfo + 0x18) : 0;
 }
 
 static Vector3 entity_pos_vec(uintptr_t ent)
 {
-	if (ent < 0x10000ULL) return Vector3();
+	if (!is_valid_user_ptr(ent)) return Vector3();
 	return Vector3(
 		*reinterpret_cast<const float*>(ent + 0x90),
 		*reinterpret_cast<const float*>(ent + 0x94),
@@ -348,7 +353,7 @@ void GTAmemory::GetVehicleHandles(std::vector<Entity>& result, const Vector3& po
 		ps4_boot_log(buf);
 		++s_vtrace;
 	}
-	if (!poolAddr || !bitArr || !stride) return;
+	if (!poolAddr || !bitArr || !stride || size > 65536U) return;
 
 	bool checkPos = radius >= 0.0f;
 	static int s_vent_trace = 0;
@@ -362,7 +367,7 @@ void GTAmemory::GetVehicleHandles(std::vector<Entity>& result, const Vector3& po
 			snprintf(vbuf, sizeof(vbuf), "GM_V_ENT i=%u slot=%p ent=%p", i, (void*)slot, (void*)ent);
 			ps4_boot_log(vbuf);
 		}
-		if (ent < 0x10000ULL) continue;
+		if (!is_valid_user_ptr(ent)) continue;
 		if (!modelHashes.empty() && !matches_model_list(entity_model_hash(ent), modelHashes)) continue;
 		if (checkPos && position.DistanceTo(entity_pos_vec(ent)) > radius) continue;
 		int h = _addEntityToPoolFunc(ent);
@@ -384,6 +389,7 @@ void GTAmemory::GetPedHandles(std::vector<Entity>& result, const Vector3& positi
 {
 	if (!_pedPoolAddress || !*_pedPoolAddress || !_addEntityToPoolFunc) return;
 	uintptr_t pp = *_pedPoolAddress;
+	if (!is_valid_user_ptr(pp)) return;
 	uintptr_t start = *reinterpret_cast<const uintptr_t*>(pp + 0x00);
 	const uint8_t* byteArr = *reinterpret_cast<const uint8_t* const*>(pp + 0x08);
 	int size = *reinterpret_cast<const int*>(pp + 0x10);
@@ -395,14 +401,14 @@ void GTAmemory::GetPedHandles(std::vector<Entity>& result, const Vector3& positi
 		ps4_boot_log(buf);
 		++s_ptrace;
 	}
-	if (!start || !byteArr || size <= 0 || itemSize <= 0) return;
+	if (!start || !byteArr || size <= 0 || size > 65536 || itemSize <= 0) return;
 
 	bool checkPos = radius >= 0.0f;
 	for (int i = 0; i < size; ++i)
 	{
 		if ((byteArr[i] & 0x80) != 0) continue;
 		uintptr_t ent = start + static_cast<uintptr_t>(i) * itemSize;
-		if (ent < 0x10000ULL) continue;
+		if (!is_valid_user_ptr(ent)) continue;
 		if (!modelHashes.empty() && !matches_model_list(entity_model_hash(ent), modelHashes)) continue;
 		if (checkPos && position.DistanceTo(entity_pos_vec(ent)) > radius) continue;
 		int h = _addEntityToPoolFunc(ent);
@@ -418,6 +424,7 @@ void GTAmemory::GetPropHandles(std::vector<Entity>& result, const Vector3& posit
 {
 	if (!_entityPoolAddress || !*_entityPoolAddress) return;
 	uintptr_t ep = *_entityPoolAddress;
+	if (!is_valid_user_ptr(ep)) return;
 	uintptr_t start = *reinterpret_cast<const uintptr_t*>(ep + 0x00);
 	const uint8_t* byteArr = *reinterpret_cast<const uint8_t* const*>(ep + 0x08);
 	int size = *reinterpret_cast<const int*>(ep + 0x10);
@@ -429,7 +436,7 @@ void GTAmemory::GetPropHandles(std::vector<Entity>& result, const Vector3& posit
 		ps4_boot_log(buf);
 		++s_otrace;
 	}
-	if (!start || !byteArr || size <= 0 || itemSize <= 0) return;
+	if (!start || !byteArr || size <= 0 || size > 65536 || itemSize <= 0) return;
 
 	bool checkPos = radius >= 0.0f;
 	for (int i = 0; i < size; ++i)
@@ -437,7 +444,7 @@ void GTAmemory::GetPropHandles(std::vector<Entity>& result, const Vector3& posit
 		uint8_t flag = byteArr[i];
 		if ((flag & 0x80) || (flag & 0x7F) == 0) continue;
 		uintptr_t ent = *reinterpret_cast<const uintptr_t*>(start + static_cast<uintptr_t>(i) * itemSize + 8);
-		if (ent < 0x10000ULL || *reinterpret_cast<const uint8_t*>(ent + 0x28) != 5) continue;
+		if (!is_valid_user_ptr(ent) || *reinterpret_cast<const uint8_t*>(ent + 0x28) != 5) continue;
 		if (!modelHashes.empty() && !matches_model_list(entity_model_hash(ent), modelHashes)) continue;
 		if (checkPos && position.DistanceTo(entity_pos_vec(ent)) > radius) continue;
 		result.push_back((i << 8) | flag);
@@ -452,11 +459,12 @@ void GTAmemory::GetEntityHandles(std::vector<Entity>& result, const Vector3& pos
 {
 	if (!_entityPoolAddress || !*_entityPoolAddress) return;
 	uintptr_t ep = *_entityPoolAddress;
+	if (!is_valid_user_ptr(ep)) return;
 	uintptr_t start = *reinterpret_cast<const uintptr_t*>(ep + 0x00);
 	const uint8_t* byteArr = *reinterpret_cast<const uint8_t* const*>(ep + 0x08);
 	int size = *reinterpret_cast<const int*>(ep + 0x10);
 	int itemSize = *reinterpret_cast<const int*>(ep + 0x14);
-	if (!start || !byteArr || size <= 0 || itemSize <= 0) return;
+	if (!start || !byteArr || size <= 0 || size > 65536 || itemSize <= 0) return;
 
 	bool checkPos = radius >= 0.0f;
 	for (int i = 0; i < size; ++i)
@@ -464,7 +472,7 @@ void GTAmemory::GetEntityHandles(std::vector<Entity>& result, const Vector3& pos
 		uint8_t flag = byteArr[i];
 		if ((flag & 0x80) || (flag & 0x7F) == 0) continue;
 		uintptr_t ent = *reinterpret_cast<const uintptr_t*>(start + static_cast<uintptr_t>(i) * itemSize + 8);
-		if (ent < 0x10000ULL) continue;
+		if (!is_valid_user_ptr(ent)) continue;
 		uint8_t etype = *reinterpret_cast<const uint8_t*>(ent + 0x28);
 		if (etype != 3 && etype != 4 && etype != 5) continue;
 		if (!modelHashes.empty() && !matches_model_list(entity_model_hash(ent), modelHashes)) continue;

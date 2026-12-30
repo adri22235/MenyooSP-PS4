@@ -488,6 +488,7 @@ namespace sub::Spooner
 			if (e.e.Type == EntityType::PROP)
 			{
 				e.e.Handle = World::CreateProp(eModel, placingEpos, placingErot, e.e.Dynamic, false);
+				if (e.e.Handle.Handle() == 0) return e;
 				e.e.Handle.FreezePosition(true);
 
 				GTAprop eo = e.e.Handle;
@@ -503,6 +504,7 @@ namespace sub::Spooner
 			else if (e.e.Type == EntityType::PED)
 			{
 				e.e.Handle = World::CreatePed(eModel, placingEpos, placingErot, false);
+				if (e.e.Handle.Handle() == 0) return e;
 				e.e.Handle.FreezePosition(true);
 
 				GTAped ep = e.e.Handle;
@@ -709,6 +711,7 @@ namespace sub::Spooner
 			else if (e.e.Type == EntityType::VEHICLE)
 			{
 				e.e.Handle = World::CreateVehicle(eModel, placingEpos, placingErot, false);
+				if (e.e.Handle.Handle() == 0) return e;
 				e.e.Handle.FreezePosition(true);
 
 				GTAvehicle ev = e.e.Handle;
@@ -1886,8 +1889,9 @@ namespace sub::Spooner
 
 			for (auto nodeEntity = nodeRoot.child("Placement"); nodeEntity; nodeEntity = nodeEntity.next_sibling("Placement"))
 			{
-				const auto& e = SpawnEntityFromXmlNode(nodeEntity, vModelHashes);
-				newDb.push_back(e);
+				auto e = SpawnEntityFromXmlNode(nodeEntity, vModelHashes);
+				if (e.e.Handle.Handle() != 0)
+					newDb.push_back(e);
 			}
 
 			size_t markerDbToNewDbOffset = 0;
